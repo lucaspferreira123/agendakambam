@@ -1,0 +1,218 @@
+# SPEC — Agenda Kambam (PWA)
+
+## 1. Visão geral
+
+Aplicação pessoal de gerenciamento de tarefas em Kanban. Deve permitir organizar tarefas, consultar compromissos por dia e acompanhar sua conclusão. O uso será principalmente em smartphones, com suporte responsivo para desktop, funcionamento offline e custo zero.
+
+## 2. Objetivos principais
+
+- Organizar tarefas em um quadro Kanban simples.
+- Criar, editar, excluir e concluir tarefas.
+- Consultar tarefas de hoje, de datas anteriores e futuras.
+- Armazenar os dados no dispositivo e funcionar sem internet.
+- Permitir instalação na tela inicial como PWA.
+
+## 3. Requisitos funcionais
+
+### RF01 — Quadro Kanban
+
+O quadro terá exatamente duas colunas: **A fazer** e **Concluído**. Não haverá coluna ou estado intermediário “Fazendo”.
+
+O Kanban abrirá por padrão filtrado para a data atual do dispositivo. O usuário poderá trocar o filtro entre **Hoje**, **Esta semana**, **Todas as tarefas** e **Data específica**. Ao escolher Data específica, deverá poder selecionar o dia desejado. O filtro afeta quais cards aparecem, não altera nem move as tarefas.
+
+- Desktop: mostrar as duas colunas lado a lado e permitir mover cards por arrastar e soltar.
+- Mobile: mostrar o quadro completo sem abas. As duas colunas devem permanecer visíveis lado a lado, com cards compactos e sem rolagem horizontal do quadro.
+- No mobile, o usuário poderá arrastar um card de A fazer para Concluído com gesto lateral. O gesto deve ter feedback visual, salvar imediatamente e possuir uma alternativa acessível por botão/ação (“Concluir”).
+- Cards concluídos podem ser reabertos por ação acessível; no desktop também podem ser arrastados de volta para A fazer.
+- A conclusão não altera data nem horário da tarefa.
+- Dentro do filtro selecionado, ordenar cards por data e horário crescentes; no filtro Hoje, ordenar pelo horário crescente.
+- Para **Esta semana**, considerar de segunda-feira a domingo, incluindo as duas datas-limite.
+
+### RF02 — Cadastro de tarefas
+
+O usuário poderá criar tarefa com título obrigatório (de 1 a 120 caracteres após remoção de espaços externos), descrição opcional (até 2.000 caracteres), data e horário obrigatórios. Descrição vazia ou composta apenas por espaços será armazenada como `null`. O estado inicial será sempre A fazer. O formulário validará os campos e permitirá salvar sem descrição.
+
+A data deve ser uma data civil válida no formato `YYYY-MM-DD`, e o horário deve estar no formato de 24 horas `HH:mm` (`00:00` a `23:59`).
+
+### RF03 — Edição de tarefas
+
+O usuário poderá editar título, descrição, data e horário de tarefa existente. Alterações serão persistidas automaticamente ao salvar.
+
+### RF04 — Exclusão de tarefas
+
+Antes da exclusão, solicitar confirmação para evitar remoção acidental.
+
+### RF05 — Conclusão e reabertura
+
+O usuário poderá concluir ou reabrir uma tarefa. No desktop, poderá arrastar o card entre as duas colunas. No mobile, poderá arrastar lateralmente um card de A fazer para Concluído ou usar ações acessíveis de concluir/reabrir. A alteração será persistida imediatamente.
+
+### RF06 — Visão Hoje
+
+A tela inicial será Hoje. Identificar a data atual do dispositivo e exibir apenas tarefas da data selecionada, em ordem crescente de horário. Exibir título, horário, descrição quando houver e estado (A fazer ou Concluído), diferenciando visualmente tarefas concluídas. Permitir editar e concluir/reabrir diretamente pela lista.
+
+### RF07 — Navegação entre datas
+
+Na tela Hoje, permitir ir ao dia anterior/próximo, escolher uma data pelo calendário e retornar à data atual pelo botão Hoje. Atualizar a lista ao trocar a data.
+
+O filtro Data específica do Kanban terá seu próprio seletor de data, independente da data selecionada na tela Hoje.
+
+### RF08 — Persistência local
+
+Todas as tarefas serão armazenadas em IndexedDB, sem serviços externos. Salvar após cada operação, preservar dados ao fechar/atualizar o navegador e permitir consultar e alterar tarefas offline. Memória não será a fonte principal dos dados.
+
+### RF09 — Backup e restauração
+
+Permitir exportar todas as tarefas para JSON e importar arquivo de backup. Validar completamente o arquivo antes de gravar e evitar gravação parcial ou perda de dados por arquivo inválido. A restauração mescla os dados por ID: IDs novos são adicionados e, para IDs já existentes, a versão do arquivo substitui a tarefa local somente após o usuário revisar o resumo e confirmar. IDs repetidos dentro do próprio arquivo tornam o arquivo inválido. Gravar tudo em uma única transação; cancelar ou falhar não altera o banco. Não haverá tela de Configurações. Acesso ao backup ficará em um menu de ações do aplicativo, disponível nas telas principais.
+
+### RF10 — PWA e funcionamento offline
+
+Disponibilizar `manifest.json` válido, ícones e Service Worker. Armazenar em cache os recursos necessários para abrir a aplicação offline. Após a primeira abertura online, permitir consultar, criar, editar, excluir e concluir/reabrir tarefas sem conexão, com experiência semelhante à de aplicativo instalado.
+
+## 4. Requisitos não funcionais
+
+### RNF01 — Mobile-first e tema
+
+- Interface responsiva, priorizando smartphone e uso com uma mão.
+- O tema da aplicação será **escuro por padrão**, sem alternância de tema claro nesta versão.
+- Contraste adequado, texto legível, alvos de toque confortáveis e navegação simples.
+- O Kanban mobile deve apresentar as duas colunas no mesmo quadro, sem abas e sem rolagem horizontal do quadro.
+- Gestos terão alternativa por controles acessíveis; nenhuma ação dependerá exclusivamente de arrastar.
+
+### RNF02 — Desempenho
+
+Carregamento rápido, interface leve, sem bibliotecas desnecessárias e sem requisições externas durante uso normal.
+
+### RNF03 — Custo
+
+Usar tecnologias/serviços gratuitos. Não exigir servidor próprio, banco hospedado, API paga, autenticação ou licença paga.
+
+### RNF04 — Privacidade
+
+Não coletar dados pessoais, usar rastreamento, exigir conta/login ou enviar tarefas para servidor. Os dados permanecem no dispositivo.
+
+## 5. Modelo de dados
+
+### Task
+
+- `id`: string (UUID)
+- `title`: string
+- `description`: string | null
+- `date`: string (`YYYY-MM-DD`)
+- `time`: string (`HH:mm`)
+- `status`: `'TODO' | 'DONE'`
+- `createdAt`: string
+- `updatedAt`: string
+
+A data é civil e não deve sofrer conversão de fuso horário. Horário é armazenado separadamente. Tarefas novas começam com status `TODO`.
+
+## 6. Regras de negócio
+
+### RN01
+Toda tarefa deve possuir título, data e horário.
+
+### RN02
+Uma tarefa pertence a uma única data.
+
+### RN03
+Concluir/reabrir não altera data ou horário.
+
+### RN04
+Na visão diária e no filtro Hoje do Kanban, ordenar tarefas por horário crescente. Nos filtros de semana, data específica e todas as tarefas, ordenar primeiro por data e depois por horário crescente.
+
+### RN05
+Tarefas podem compartilhar o mesmo horário.
+
+### RN06
+Tarefas concluídas permanecem visíveis na visão diária.
+
+### RN07
+Tarefas atrasadas permanecem no Kanban e na data original; não excluir nem reagendar automaticamente.
+
+### RN08
+Persistir imediatamente todas as alterações.
+
+### RN09
+Toda tarefa criada começa em A fazer (`TODO`); a conclusão é a única transição de estado necessária nesta versão.
+
+## 7. Interface e experiência do usuário
+
+- Aparência moderna, minimalista, organizada e em tema escuro.
+- Paleta em preto, branco e tons de roxo: superfícies e fundo pretos/escuros, texto branco/cinza claro e roxo como cor de destaque e interação. Usar variações de roxo para distinguir estados, mantendo contraste suficiente.
+- Cards com bordas arredondadas e tipografia legível.
+- Feedback para ações, estados vazios amigáveis e controles acessíveis.
+- Navegação principal: **Hoje** e **Kanban**. A tela inicial é Hoje.
+- Não haverá tela de Configurações. Backup/restauração fica no menu de ações acessível nas telas principais.
+- A tela de criação/edição será um formulário próprio ou painel/modal mobile-first com título, descrição, data e hora; botão principal Salvar e ação Cancelar.
+
+## 10. Decisões técnicas para a implementação
+
+- Frontend: React com TypeScript; build e servidor de desenvolvimento: Vite com o plugin oficial de React.
+- Persistência: IndexedDB encapsulado pela biblioteca `idb`; IndexedDB continua sendo a fonte principal dos dados.
+- PWA: `vite-plugin-pwa` com Workbox para manifesto, geração do Service Worker e precache dos recursos estáticos.
+- Estilos: CSS e propriedades customizadas (tokens), sem biblioteca visual ou dependência de UI nesta primeira versão.
+- Pacotes e lockfile: npm. Evitar dependências em runtime que não sejam necessárias.
+- Navegadores-alvo: versões estáveis recentes de Chrome, Edge, Firefox e Safari que suportem ES modules, IndexedDB e Service Worker. Verificar instalação em Android Chrome e iOS Safari.
+- Convenções: interface e mensagens em pt-BR; datas civis continuam strings `YYYY-MM-DD`; timestamps de criação/atualização são ISO 8601 UTC.
+
+### Tokens visuais iniciais
+
+| Token | Valor | Uso |
+|---|---|---|
+| `background` | `#09070D` | Fundo principal |
+| `surface` | `#15111B` | Navegação e superfícies |
+| `surface-raised` | `#1D1826` | Cards e campos |
+| `border` | `#352943` | Divisores e contornos |
+| `text-primary` | `#FBF9FD` | Texto principal |
+| `text-secondary` | `#B1A7BD` | Texto auxiliar |
+| `accent` | `#A879FF` | Ação principal e destaque |
+| `accent-strong` | `#8B5CF6` | Ênfase e estados ativos |
+| `accent-muted` | `#392B4A` | Fundo de controles destacados |
+| `status-todo` | `#D7BFFF` | A fazer |
+| `status-done` | `#A879FF` | Concluído |
+| `focus` | `#B69AF7` | Indicador de foco |
+
+## 8. Fora do escopo
+
+Login/autenticação, múltiplos usuários, sincronização entre dispositivos, banco remoto, notificações push, lembretes automáticos, Google Calendar, recorrência e compartilhamento de tarefas. Tema claro também fica fora desta versão.
+
+## 9. Critérios de aceite
+
+### CA01 — Cadastro
+Ao criar tarefa com título, data e horário, ela aparece no Kanban em A fazer.
+
+### CA02 — Visão diária
+Uma tarefa de hoje aparece em Hoje.
+
+### CA03 — Ordenação
+Tarefas de um mesmo dia aparecem por horário crescente.
+
+### CA04 — Navegação
+Ao selecionar amanhã, aparecem somente tarefas dessa data.
+
+### CA05 — Persistência
+Tarefas continuam disponíveis após fechar e reabrir a aplicação.
+
+### CA06 — Offline
+Após carregar a aplicação online, é possível consultar, criar, editar, excluir, concluir e reabrir tarefas sem internet.
+
+### CA07 — Responsividade e tema
+Funcionalidades principais são utilizáveis em smartphone e a interface inicia em tema escuro.
+
+### CA08 — Conclusão
+É possível concluir e reabrir tarefas no desktop e no mobile; no mobile, gesto lateral e ação acessível funcionam.
+
+### CA09 — Backup
+É possível exportar tarefas e restaurá-las posteriormente por meio do menu de ações.
+
+### CA10 — Instalação
+É possível instalar o app na tela inicial do celular.
+
+### CA11 — Kanban mobile
+As colunas A fazer e Concluído aparecem juntas, sem abas e sem rolagem horizontal do quadro.
+
+### CA12 — Filtros do Kanban
+Ao abrir o Kanban, aparecem somente tarefas da data atual. É possível alternar para Esta semana, Todas as tarefas ou uma Data específica. Cada filtro mostra as tarefas correspondentes sem alterar suas datas.
+
+## 11. Entrega esperada
+
+Código organizado, aplicação funcional, testes das regras de negócio, PWA, persistência local, documentação básica de instalação/execução e instruções de publicação na Vercel. A implementação deve respeitar esta especificação.

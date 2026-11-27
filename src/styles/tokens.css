@@ -1,0 +1,17 @@
+:root {
+  color-scheme: dark;
+  --color-background: #09070d;
+  --color-surface: #15111b;
+  --color-surface-raised: #1d1826;
+  --color-border: #352943;
+  --color-border-subtle: rgb(53 41 67 / 58%);
+  --color-text-primary: #fbf9fd;
+  --color-text-secondary: #b1a7bd;
+  --color-text-muted: #81768c;
+  --color-accent: #a879ff;
+  --color-accent-strong: #8b5cf6;
+  --color-accent-muted: #392b4a;
+  --color-status-todo: #d7bfff;
+  --color-status-done: #a879ff;
+  --color-focus: #b69af7;
+}
